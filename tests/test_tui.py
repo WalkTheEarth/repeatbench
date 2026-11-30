@@ -115,3 +115,44 @@ def test_tui_rejects_non_run_csv(tmp_path, captured_tui):
     path.write_text("hello,world\n", encoding="utf-8")
     assert cli.main(["tui", "--file", str(path)]) == 2
     assert captured_tui == []
+
+
+def test_prompt_named_tui_is_not_the_subcommand(tmp_path, monkeypatch):
+    from repeatbench.runner import RunSummary
+
+    calls = []
+    monkeypatch.setattr(cli, "run_tui", lambda *a, **k: calls.append("tui") or 0)
+    monkeypatch.setattr(
+        cli,
+        "run_experiment",
+        lambda *a, **k: RunSummary(
+            stop_reason="max_runs",
+            rows=1,
+            ok=1,
+            prompt_tokens=1,
+            completion_tokens=1,
+            total_tokens=2,
+            output_path=tmp_path / "out.csv",
+        ),
+    )
+
+    code = cli.main(
+        [
+            "-p",
+            "tui",
+            "--provider",
+            "custom",
+            "--base-url",
+            "http://127.0.0.1:1/v1",
+            "--model",
+            "mock-model",
+            "--no-auth",
+            "--max-runs",
+            "1",
+            "--output",
+            str(tmp_path / "out.csv"),
+        ]
+    )
+
+    assert code == 0
+    assert calls == []

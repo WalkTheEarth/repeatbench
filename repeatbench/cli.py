@@ -316,8 +316,11 @@ def _notifier(quiet: bool):
 
 def main(argv: list[str] | None = None) -> int:
     arguments = list(sys.argv[1:] if argv is None else argv)
-    if arguments and (arguments[0] == "tui" or arguments[-1] == "tui"):
-        arguments = list(arguments)
+    # "tui" first, or trailing as in `repeatbench --file run.csv tui`. The
+    # trailing form requires --file so that `-p tui` stays a normal prompt.
+    if arguments and (
+        arguments[0] == "tui" or (arguments[-1] == "tui" and "--file" in arguments)
+    ):
         arguments.remove("tui")
         return _main_tui(arguments)
 
